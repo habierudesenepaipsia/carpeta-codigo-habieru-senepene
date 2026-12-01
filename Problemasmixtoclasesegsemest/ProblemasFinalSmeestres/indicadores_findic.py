@@ -6,7 +6,7 @@ import requests
 
 DB_NAME = "indicadores.db"
 URL_BASE = "https://findic.cl/api"
-TIMEOUT = 10  # segundos de espera máxima por la API
+TIMEOUT = 10  
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; ConsultaIndicadores/1.0)",
@@ -22,7 +22,7 @@ CODIGOS_VALIDOS = (
 
 def inicializar_bd():
 
-    conexion = sqlite3.connect(DB_NAME)  # crea el archivo si no existe
+    conexion = sqlite3.connect(DB_NAME)  
     try:
         conexion.execute(
             """
