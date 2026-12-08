@@ -1,7 +1,5 @@
-
 import sqlite3
 from datetime import datetime
-
 import requests
 
 DB_NAME = "indicadores.db"
