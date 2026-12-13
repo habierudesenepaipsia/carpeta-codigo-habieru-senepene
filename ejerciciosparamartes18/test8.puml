@@ -1,0 +1,24 @@
+@startuml DE01_EstadosIncidente 
+skinparam shadowing false 
+title DE-01: Diagrama de Estados - Ciclo de Vida de IncidenteAlerta 
+ 
+[*] --> STAND_BY : patrón sospechoso detectado [confianzaIA >= umbral] 
+ 
+state STAND_BY : entry / iniciarTemporizador(60s)\ndo / monitorear nuevos fragmentos 
+state EN_ATENCION : entry / asignarGuardia()\ndo / reproducir muestra 5s 
+state ALARMA_CRITICA : entry / enviarAlertaRoja()\nentry / transmitirAvisoTelematico() 
+state DESCARTADA : entry / registrarEnBitacora("DESCARTADA") 
+state CERRADA : entry / registrarEnBitacora("CERRADA") 
+ 
+STAND_BY --> EN_ATENCION : atenderIncidente() [Guardia toma alerta] 
+STAND_BY --> ALARMA_CRITICA : impacto destructivo [tiempo <= 60s] 
+STAND_BY --> DESCARTADA : timeout(60s) [sin nuevos eventos] 
+ 
+EN_ATENCION --> ALARMA_CRITICA : confirmarEmergencia() / confirmarDespachoPolicial() 
+EN_ATENCION --> DESCARTADA : descartarRuidoComun() / descartarAlerta() 
+ 
+ALARMA_CRITICA --> CERRADA : finalizarEmergencia() [confirmación de atención] 
+ 
+DESCARTADA --> [*] 
+CERRADA --> [*] 
+@enduml

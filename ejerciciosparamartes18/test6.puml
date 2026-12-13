@@ -1,0 +1,78 @@
+@startuml DS01_DeteccionDosTiempos 
+skinparam shadowing false 
+title DS-01 (Actualizado): Detección Acústica en Dos Tiempos y Despacho 
+ 
+participant "sensor:SensorAcustico" as S 
+participant "frag:FragmentoAudio" as F 
+participant "motor:MotorAnalisisAcustico" as M 
+participant "incidente:IncidenteAlerta" as I 
+participant "notif:Notificacion" as N 
+participant "despacho:DespachoEmergencia" as D 
+ 
+S -> S : capturarAudio() 
+S -> S : evaluarUmbral(decibeles) 
+opt supera umbral == true 
+  S -> F : segmentarAudio() 
+  F -> F : cifrarContenidoAES256() 
+  S -> M : recibirFragmento(frag) 
+  M -> M : analizarPatronAcustico(frag) 
+  alt patrón sospechoso (Forcejeo) 
+    M -> I : activarStandBy() 
+    M -> M : iniciarTemporizadorStandBy(incidente) 
+    I -> N : enviarNotificacionPush() [Aviso Preventivo] 
+    N --> I : enviadoOK 
+    loop ventana <= 60 segundos en STAND_BY 
+      S -> M : recibirFragmento(nuevoFrag) 
+      M -> M : evaluarEscalamientoCritico(incidente, nuevoFrag) 
+    end 
+    alt impacto destructivo detectado antes de 60s 
+      M -> I : escalarAlarmaCritica() 
+      I -> N : enviarNotificacionPush() [Alerta Roja] 
+      I -> D : transmitirAvisoTelematico() [Con GPS] 
+      D --> I : codigoConfirmacion 
+    else pasaron 60s sin nuevos ruidos 
+      M -> I : actualizarEstado("DESCARTADA") 
+    end 
+  else ruido común (Lluvia, tráfico) 
+    M -> F : marcarVeredicto(false) 
+  end 
+end 
+@enduml 
+
+ 
+
+@startuml DS02_ContingenciaOffline 
+skinparam shadowing false 
+title DS-02 (Actualizado): Contingencia Offline y Sincronización Post-Reconexión 
+ 
+participant "sensor:SensorAcustico" as S 
+participant "frag:FragmentoAudio" as F 
+participant "motor:MotorAnalisisAcustico" as M 
+participant "bitacora:BitacoraAuditoria" as B 
+ 
+S -> S : verificarEnlaceRed() 
+alt sin conexión a internet 
+  S -> S : cambiarEstadoRed("OFFLINE") 
+  loop mientras siga sin red (revisa cada 30s) 
+    S -> S : capturarAudio() 
+    opt evaluarUmbral(decibeles) == true 
+      S -> F : segmentarAudio() 
+      F -> F : cifrarContenidoAES256() 
+      S -> S : guardarEnBufferLocal(frag) 
+      opt capacidadBufferPorcentaje >= 90% 
+        S -> S : comprimirBufferLocal() 
+      end 
+    end 
+    S -> S : verificarEnlaceRed() 
+  end 
+  S -> S : lote = sincronizarPaqueteOffline() 
+  S -> M : procesarLoteOffline(lote) 
+  M -> B : registrarEvento("Sensor", "SYNC_OFFLINE", "Lote sincronizado") 
+  B --> M : registroOK 
+  M --> S : sincronizacionCompleta 
+  S -> S : cambiarEstadoRed("ONLINE") 
+else con conexión normal 
+  S -> M : recibirFragmento(frag) 
+  M --> S : recibidoOK 
+end 
+@enduml 

@@ -1,0 +1,54 @@
+@startuml DA01_DeteccionAlarma 
+skinparam shadowing false 
+title DA-01 (Actualizado): Proceso de Detección Acústica y Activación de Alarma 
+ 
+|Sensor Acústico (Edge)| 
+start 
+:Capturar audio ambiental y medir dB; 
+if (¿Supera umbralDb?) then (No) 
+  :Descartar ruido de fondo; 
+  stop 
+else (Sí) 
+  :Segmentar audio y cifrar (AES-256); 
+  :Enviar fragmento vía TLS 1.3; 
+endif 
+ 
+|Servidor Central (Motor y Gestor)| 
+:Analizar patrón acústico (<= 3s); 
+if (¿Es patrón sospechoso?) then (No) 
+  :Marcar como ruido común; 
+  stop 
+else (Sí) 
+  :Crear IncidenteAlerta en modo STAND_BY (60s); 
+  fork 
+    :Enviar notificación push a App Dueño (<= 2s); 
+    |Dueño / Guardia| 
+    :Visualizar aviso preventivo en App Móvil; 
+  fork again 
+    |Servidor Central (Motor y Gestor)| 
+    :Enviar alerta amarilla vía WSS a Consola Guardia; 
+    |Dueño / Guardia| 
+    :Revisar alerta en Consola Multi-recinto; 
+  end fork 
+endif 
+ 
+|Servidor Central (Motor y Gestor)| 
+if (¿Impacto destructivo < 60s o confirmación manual?) then (No) 
+  :Actualizar estado a DESCARTADA; 
+  :Registrar cierre en BitacoraAuditoria; 
+  stop 
+else (Sí) 
+  :Escalar a ALARMA_CRITICA; 
+  fork 
+    :Enviar Alerta Roja a Dueño y Guardia; 
+  fork again 
+    :Generar DespachoEmergencia con GPS; 
+    |Carabineros / Emergencias| 
+    :Recibir despacho telemático y acudir al recinto; 
+  fork again 
+    |Servidor Central (Motor y Gestor)| 
+    :Registrar evento en BitacoraAuditoria; 
+  end fork 
+  stop 
+endif 
+@enduml 

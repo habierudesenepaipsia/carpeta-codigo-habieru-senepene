@@ -1,0 +1,56 @@
+@startuml DiagramaDespliegue_SafeAudio 
+skinparam shadowing false 
+title Diagrama de Despliegue - Infraestructura SafeAudio 
+ 
+node "Nodo Periférico: Sensor Acústico\n<<device>> (ARM / Linux Embebido)" as N_Sensor { 
+  artifact "safeaudio-edge-agent.bin" 
+  database "Buffer Local Cifrado\n(SQLite + AES-256 / 12h)" as DB_Local 
+} 
+ 
+node "Dispositivo Móvil Dueño\n<<device>> (Android / iOS)" as N_Movil { 
+  artifact "SafeAudioMobile.apk / .ipa" 
+} 
+ 
+node "Estación Guardia / Admin\n<<device>> (PC Navegador Web)" as N_PC { 
+  artifact "SafeAudioWeb SPA (HTML5/JS)" 
+} 
+ 
+cloud "Infraestructura Cloud (VPS / Contenedores Docker)" { 
+  node "Servidor Web / Proxy Inverso\n<<executionEnvironment>> (Nginx)" as N_Proxy { 
+    artifact "Certificados TLS 1.3 + Balanceador" 
+  } 
+ 
+  node "Servidor de Aplicaciones\n<<executionEnvironment>> (Docker Engine)" as N_App { 
+    artifact "safeaudio-api-core.container" 
+    artifact "safeaudio-notif-worker.container" 
+  } 
+ 
+  node "Servidor de Análisis Acústico\n<<executionEnvironment>> (Docker / Python ML)" as N_ML { 
+    artifact "safeaudio-motor-acustico.container" 
+  } 
+ 
+  node "Servidor de Datos\n<<executionEnvironment>> (PostgreSQL 16)" as N_DB { 
+    database "BD SafeAudio\n(Metadatos, Incidentes, Bitácora)" 
+  } 
+ 
+  node "Almacenamiento de Objetos\n<<executionEnvironment>> (S3 / MinIO)" as N_S3 { 
+    artifact "Bucket Audios Cifrados (AES-256)" 
+  } 
+} 
+ 
+cloud "Servicios Externos" { 
+  node "Pasarela Push (FCM / APNs)" as N_Push 
+  node "API Servicios de Emergencia\n(Carabineros / Seguridad Municipal)" as N_Emerg 
+} 
+ 
+N_Sensor --> N_Proxy : HTTPS / TLS 1.3 (REST + Sync) 
+N_Movil --> N_Proxy : HTTPS / TLS 1.3 
+N_PC --> N_Proxy : HTTPS / WSS (TLS 1.3) 
+ 
+N_Proxy --> N_App : HTTP Interno (Red Privada VPC) 
+N_App --> N_ML : gRPC / HTTP Interno (Baja Latencia) 
+N_App --> N_DB : TCP/SSL (Puerto 5432) 
+N_App --> N_S3 : HTTPS / S3 API Interno 
+N_App --> N_Push : HTTPS / TLS 1.3 
+N_App --> N_Emerg : HTTPS / TLS 1.3 (JSON + GPS) 
+@enduml 

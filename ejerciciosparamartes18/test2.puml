@@ -1,0 +1,55 @@
+@startuml DiagramaComponentes_SafeAudio 
+skinparam componentStyle uml2 
+skinparam shadowing false 
+title Diagrama de Componentes - Plataforma SafeAudio 
+ 
+package "Dispositivos Cliente y Borde" { 
+  component [Nodo Sensor Periférico] as C_Edge 
+  component [App Móvil Dueño] as C_App 
+  component [Consola Web Guardia / Admin] as C_Web 
+} 
+ 
+package "Plataforma Central SafeAudio" { 
+  component [API Gateway y Seguridad RBAC] as C_Auth 
+  component [Gestor de Incidentes y Alertas] as C_Inc 
+  component [Motor de Análisis Acústico] as C_Motor 
+  component [Gestor de Sensores y Sincronización] as C_Sens 
+  component [Servicio de Notificaciones y Despacho] as C_Notif 
+  component [Componente de Persistencia y Auditoría] as C_Pers 
+} 
+ 
+interface "IAuthRBAC" as I_Auth 
+interface "IIngestaAudio" as I_Ing 
+interface "IGestionIncidentes" as I_Inc 
+interface "IAnalisisAcustico" as I_Anal 
+interface "ICalibracionSync" as I_Cal 
+interface "IDespachoNotif" as I_Notif 
+interface "IPersistenciaDatos" as I_Pers 
+interface "IPushExterno" as I_PushExt 
+interface "IAPIEmergencias" as I_EmergExt 
+ 
+C_Auth - I_Auth 
+C_Sens - I_Ing 
+C_Sens - I_Cal 
+C_Inc - I_Inc 
+C_Motor - I_Anal 
+C_Notif - I_Notif 
+C_Pers - I_Pers 
+ 
+C_Edge ..> I_Auth : <<autentica>> 
+C_Edge ..> I_Ing : <<envía fragmentos/lotes>> 
+C_App ..> I_Auth : <<usa>> 
+C_App ..> I_Inc : <<usa>> 
+C_Web ..> I_Auth : <<usa>> 
+C_Web ..> I_Inc : <<usa>> 
+C_Web ..> I_Cal : <<usa>> 
+ 
+C_Sens ..> I_Anal : <<solicita clasificación>> 
+C_Sens ..> I_Pers : <<guarda fragmentos/logs>> 
+C_Motor ..> I_Inc : <<reporta amenaza>> 
+C_Inc ..> I_Notif : <<dispara avisos>> 
+C_Inc ..> I_Pers : <<persiste incidente/log>> 
+C_Auth ..> I_Pers : <<valida credenciales>> 
+C_Notif ..> I_PushExt : <<requiere>> 
+C_Notif ..> I_EmergExt : <<requiere>> 
+@enduml 

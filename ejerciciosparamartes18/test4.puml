@@ -1,0 +1,52 @@
+@startuml CasosDeUso_SafeAudio 
+left to right direction 
+skinparam shadowing false 
+title Diagrama de Casos de Uso Consolidado - SafeAudio 
+ 
+actor "Sensor Acústico" as Sensor 
+actor "Dueño" as Dueno 
+actor "Guardia de Seguridad" as Guardia 
+actor "Administrador" as Admin 
+actor "Servicios de Emergencias" as Emerg 
+ 
+rectangle "Plataforma SafeAudio" { 
+  usecase "CU-01: Capturar, filtrar y segmentar audio" as CU01 
+  usecase "CU-02: Reconocer patrones preventivos" as CU02 
+  usecase "CU-03: Activar modo Stand-by (60s)" as CU03 
+  usecase "CU-04: Disparar Alarma Crítica" as CU04 
+  usecase "CU-05: Enviar notificaciones push" as CU05 
+  usecase "CU-06: Guardar eventos en modo offline" as CU06 
+  usecase "CU-07: Sincronizar lote offline" as CU07 
+  usecase "CU-08: Monitorear y revisar alertas" as CU08 
+  usecase "CU-09: Confirmar o descartar incidente" as CU09 
+  usecase "CU-10: Calibrar umbral de sensores" as CU10 
+  usecase "CU-11: Gestionar usuarios y roles (RBAC)" as CU11 
+  usecase "CU-12: Registrar y consultar bitácora" as CU12 
+  usecase "CU-13: Despachar aviso telemático con GPS" as CU13 
+} 
+ 
+Sensor --> CU01 
+Sensor --> CU06 
+Sensor --> CU07 
+CU01 ..> CU02 : <<include>> 
+CU02 ..> CU03 : <<extend>> 
+CU03 ..> CU04 : <<extend>> 
+CU03 ..> CU05 : <<include>> 
+CU04 ..> CU05 : <<include>> 
+CU04 ..> CU13 : <<include>> 
+CU07 ..> CU12 : <<include>> 
+ 
+Dueno --> CU08 
+Dueno --> CU09 
+Guardia --> CU08 
+Guardia --> CU09 
+CU09 ..> CU13 : <<extend>> 
+CU09 ..> CU12 : <<include>> 
+ 
+Admin --> CU10 
+Admin --> CU11 
+Admin --> CU12 
+CU10 ..> CU12 : <<include>> 
+ 
+CU13 --> Emerg 
+@enduml

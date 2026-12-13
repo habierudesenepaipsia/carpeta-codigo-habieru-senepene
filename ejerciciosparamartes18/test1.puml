@@ -1,0 +1,59 @@
+@startuml DiagramaPaquetes_SafeAudio 
+skinparam packageStyle folder 
+skinparam shadowing false 
+title Diagrama de Paquetes - Plataforma SafeAudio 
+ 
+package "cl.safeaudio.presentacion" as P_Pres { 
+  [AppMovilDueno] 
+  [ConsolaWebGuardia] 
+  [PanelWebAdmin] 
+} 
+ 
+package "cl.safeaudio.edge" as P_Edge { 
+  [FirmwareSensorAcustico] 
+  [GestorBufferOffline] 
+} 
+ 
+package "cl.safeaudio.aplicacion" as P_App { 
+  [ControladorAPI] 
+  [ServicioSeguridadRBAC] 
+  [ServicioGestionIncidentes] 
+  [ServicioCalibracion] 
+  [ServicioSincronizacion] 
+} 
+ 
+package "cl.safeaudio.analisis" as P_Anal { 
+  [MotorAnalisisAcustico] 
+  [ClasificadorPatrones] 
+} 
+ 
+package "cl.safeaudio.dominio" as P_Dom { 
+  [Usuario / Subclases] 
+  [SensorAcustico] 
+  [FragmentoAudio] 
+  [IncidenteAlerta] 
+  [Notificacion] 
+  [DespachoEmergencia] 
+  [BitacoraAuditoria] 
+} 
+ 
+package "cl.safeaudio.persistencia" as P_Pers { 
+  [RepositorioBD] 
+  [AlmacenAudioCifrado] 
+} 
+ 
+package "cl.safeaudio.integracion" as P_Int { 
+  [AdaptadorPush] 
+  [AdaptadorEmergencias] 
+} 
+ 
+P_Pres ..> P_App : <<usa>> 
+P_Edge ..> P_App : <<usa>> 
+P_App ..> P_Anal : <<usa>> 
+P_App ..> P_Dom : <<usa>> 
+P_App ..> P_Pers : <<usa>> 
+P_App ..> P_Int : <<usa>> 
+P_Anal ..> P_Dom : <<usa>> 
+P_Pers ..> P_Dom : <<usa>> 
+P_Int ..> P_Dom : <<usa>> 
+@enduml

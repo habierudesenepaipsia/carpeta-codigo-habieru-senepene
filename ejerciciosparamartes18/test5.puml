@@ -1,0 +1,132 @@
+@startuml DiagramaClases_SafeAudio 
+skinparam classAttributeIconSize 0 
+skinparam shadowing false 
+title Diagrama de Clases Actualizado - SafeAudio 
+ 
+abstract class Usuario { 
+  # idUsuario: int 
+  # nombre: String 
+  # correo: String 
+  # passwordHash: String 
+  # rol: String 
+  + autenticar(correo: String, pass: String): boolean 
+} 
+ 
+class Dueno { 
+  + monitorearSensores(): List<SensorAcustico> 
+  + escucharMuestra5s(idFragmento: int): byte[] 
+  + confirmarEmergencia(idIncidente: int): void 
+  + descartarAlerta(idIncidente: int): void 
+} 
+ 
+class GuardiaSeguridad { 
+  + atenderIncidente(idIncidente: int): void 
+  + confirmarDespachoPolicial(idIncidente: int): DespachoEmergencia 
+  + descartarRuidoComun(idIncidente: int): void 
+} 
+ 
+class Administrador { 
+  + gestionarUsuarios(): void 
+  + calibrarSensor(idSensor: int, nuevoUmbralDb: float): void 
+  + consultarBitacora(): List<BitacoraAuditoria> 
+} 
+ 
+class SensorAcustico { 
+  - idSensor: int 
+  - codigoSerie: String 
+  - ubicacion: String 
+  - coordenadasGPS: String 
+  - estadoRed: String 
+  - umbralDb: float 
+  - nivelBateria: int 
+  - capacidadBufferPorcentaje: float 
+  + capturarAudio(): float 
+  + evaluarUmbral(decibeles: float): boolean 
+  + segmentarAudio(): FragmentoAudio 
+  + verificarEnlaceRed(): boolean 
+  + cambiarEstadoRed(estado: String): void 
+  + guardarEnBufferLocal(fragmento: FragmentoAudio): boolean 
+  + comprimirBufferLocal(): void 
+  + sincronizarPaqueteOffline(): List<FragmentoAudio> 
+} 
+ 
+class FragmentoAudio { 
+  - idFragmento: int 
+  - fechaHoraCaptura: DateTime 
+  - duracionSegundos: float 
+  - nivelDecibeles: float 
+  - rutaArchivoCifrado: String 
+  - esSospechoso: boolean 
+  + cifrarContenidoAES256(): String 
+  + marcarVeredicto(sospechoso: boolean): void 
+  + obtenerMetadatos(): String 
+} 
+ 
+class MotorAnalisisAcustico { 
+  - versionModeloIA: String 
+  - tiempoMaximoRespuestaSeg: int 
+  - ventanaStandBySeg: int 
+  + recibirFragmento(fragmento: FragmentoAudio): void 
+  + analizarPatronAcustico(fragmento: FragmentoAudio): String 
+  + iniciarTemporizadorStandBy(incidente: IncidenteAlerta): void 
+  + evaluarEscalamientoCritico(incidente: IncidenteAlerta, fragmento: FragmentoAudio): boolean 
+  + procesarLoteOffline(lote: List<FragmentoAudio>): int 
+} 
+ 
+class IncidenteAlerta { 
+  - idIncidente: int 
+  - tipoAlerta: String 
+  - fechaHoraInicio: DateTime 
+  - estadoAtencion: String 
+  - confianzaIA: float 
+  + activarStandBy(): void 
+  + escalarAlarmaCritica(): void 
+  + actualizarEstado(nuevoEstado: String): void 
+  + generarNotificaciones(): List<Notificacion> 
+} 
+ 
+class Notificacion { 
+  - idNotificacion: int 
+  - canal: String 
+  - nivelUrgencia: String 
+  - fechaHoraEnvio: DateTime 
+  + enviarNotificacionPush(): boolean 
+} 
+ 
+class DespachoEmergencia { 
+  - idDespacho: int 
+  - entidadDestino: String 
+  - fechaHoraDespacho: DateTime 
+  - coordenadasRecinto: String 
+  - codigoConfirmacion: String 
+  + transmitirAvisoTelematico(): boolean 
+  + obtenerComprobante(): String 
+} 
+ 
+class BitacoraAuditoria { 
+  - idLog: int 
+  - fechaHora: DateTime 
+  - tipoAccion: String 
+  - detalleEvento: String 
+  + registrarEvento(autor: String, accion: String, detalle: String): void 
+} 
+ 
+Usuario <|-- Dueno 
+Usuario <|-- GuardiaSeguridad 
+Usuario <|-- Administrador 
+ 
+Dueno "1" o-- "1..*" SensorAcustico : posee > 
+SensorAcustico "1" *-- "0..*" FragmentoAudio : captura > 
+FragmentoAudio "1..2" -- "0..1" IncidenteAlerta : origina > 
+IncidenteAlerta "1" *-- "1..*" Notificacion : genera > 
+IncidenteAlerta "1" *-- "0..1" DespachoEmergencia : activa > 
+ 
+SensorAcustico ..> MotorAnalisisAcustico : <<usa>> 
+FragmentoAudio ..> MotorAnalisisAcustico : <<procesado por>> 
+MotorAnalisisAcustico ..> IncidenteAlerta : <<gestiona>> 
+ 
+GuardiaSeguridad "0..1" -- "0..*" IncidenteAlerta : atiende > 
+Administrador "1" -- "0..*" SensorAcustico : calibra > 
+Usuario "1" -- "0..*" BitacoraAuditoria : registra > 
+SensorAcustico "1" -- "0..*" BitacoraAuditoria : reporta > 
+@enduml 
