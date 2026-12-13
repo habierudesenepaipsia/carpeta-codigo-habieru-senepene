@@ -1,9 +1,9 @@
 import requests
+import sqlite3
 
-URLFINDIC = "https://findic.cl/api/"
+URL_FINDIC = "https://findic.cl/"
 
 data = requests.get(URLFINDIC)
 
-answer = data.json
 
-print(answer)
+inicializarbd = inicializar_bd()
