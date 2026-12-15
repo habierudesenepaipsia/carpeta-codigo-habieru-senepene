@@ -400,7 +400,77 @@ def guardar_en_bd(registro: dict) -> bool:
     try:
         conn = sqlite3.connect(DB_NAME)
         cursor = conn.cursor()
+#Qué hace esa instrucción
 
+# Se divide en tres partes:
+
+# sql
+# INSERT OR IGNORE INTO indicadores (codigo, nombre, unidad_medida, fecha, valor)
+# VALUES (?, ?, ?, ?, ?)
+# INSERT INTO indicadores (...) significa "agrega una fila nueva a la tabla indicadores" y dice en qué 5 columnas vas a poner datos.
+# OR IGNORE significa "si esta fila choca con una regla (UNIQUE(codigo, fecha)), no hagas nada y no des error".
+# VALUES (?, ?, ?, ?, ?) son los valores que se van a guardar, pero todavía no están escritos: cada ? es un espacio en blanco que se rellena después.
+# ¿Qué son los ??
+
+# Son marcadores de posición (placeholders). Piensa en un formulario con espacios en blanco:
+
+# Código: ____ Nombre: ____ Unidad: ____ Fecha: ____ Valor: ____
+
+# El SQL es el formulario vacío y los valores reales se entregan por separado, en una tupla:
+
+# python
+# cursor.execute(
+#     "INSERT OR IGNORE INTO indicadores (codigo, nombre, unidad_medida, fecha, valor) VALUES (?, ?, ?, ?, ?)",
+#     ("uf", "Unidad de fomento (UF)", "Pesos", "2020-09-23", 28701.15)
+# )
+
+# Se rellenan en orden, uno por uno:
+
+# Columna	? número	Valor que le toca
+# codigo	1º	"uf"
+# nombre	2º	"Unidad de fomento (UF)"
+# unidad_medida	3º	"Pesos"
+# fecha	4º	"2020-09-23"
+# valor	5º	28701.15
+
+# Por eso la cantidad de ? debe ser igual a la cantidad de columnas y a la cantidad de valores en la tupla. Si pones 5 columnas, 5 ? y 4 valores, da error.
+
+# ¿Por qué usar ? y no pegar los valores directo?
+
+# Por seguridad. Esto se llama inyección SQL.
+
+# Forma mala (con f-string):
+
+# python
+# sql = f"SELECT * FROM indicadores WHERE codigo = '{codigo}'"
+
+# Si alguien escribe como código x'; DROP TABLE indicadores; --, ese texto se vuelve parte del comando SQL y podría borrarte la tabla.
+
+# Forma buena (con ?):
+
+# python
+# cursor.execute("SELECT * FROM indicadores WHERE codigo = ?", (codigo,))
+
+# SQLite trata lo que va en la tupla siempre como un dato, nunca como un comando. Aunque alguien escriba algo malicioso, solo se guarda o busca como texto.
+
+# Esto es justo lo que la rúbrica premia: "Sentencia INSERT parametrizada (1 pt)".
+
+# Cómo se ve en el código real
+# python
+# (
+#     registro["codigo"],          # reemplaza el 1er ?
+#     registro["nombre"],          # reemplaza el 2do ?
+#     registro["unidad_medida"],   # reemplaza el 3er ?
+#     registro["fecha"],           # reemplaza el 4to ?
+#     registro["valor"],           # reemplaza el 5to ?
+# ),
+# Y el OR IGNORE
+
+# Como la tabla tiene UNIQUE(codigo, fecha), no puede haber dos filas con el mismo código y fecha. Sin OR IGNORE, intentar guardar la UF del 23-09-2020 por segunda vez daría error y se caería el programa. Con OR IGNORE, SQLite lo salta en silencio, y después cursor.rowcount vale 0 en vez de 1, que es como el código se entera de que era un duplicado.
+
+# Para recordar en la prueba: ? = espacio en blanco que se rellena con la tupla, en orden, para evitar inyección SQL.
+
+#¿Seguimos con otra parte? Por ejemplo rowcount, la tupla de un solo elemento (codigo,) o el try/except/finally.
         # [PTO 1/3] INSERT con 5 `?` (uno por columna) y una tupla con los 5 valores.
         # [PTO 2/3] OR IGNORE: si ya existe una fila con el mismo (codigo, fecha)
         # -> choca con UNIQUE -> SQLite la ignora en silencio, sin lanzar error.
