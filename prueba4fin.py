@@ -81,6 +81,7 @@ class SistemaTrueque:
 
         hace_45_dias = (datetime.now() - timedelta(days=45)).strftime("%Y-%m-%d %H:%M:%S")
         hace_5_dias = (datetime.now() - timedelta(days=5)).strftime("%Y-%m-%d %H:%M:%S")
+        hace_12_dias = (datetime.now() - timedelta(days=12)).strftime("%Y-%m-%d %H:%M:%S")
 
         objetos_iniciales = [
             (
@@ -111,7 +112,7 @@ class SistemaTrueque:
                 65000,
                 ["sierra", "multimetro", "linterna"],
                 "herramientas",
-                hace_45_dias,
+                hace_12_dias,
             ),
         ]
 
